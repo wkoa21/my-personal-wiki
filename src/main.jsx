@@ -18,15 +18,31 @@ const go = p => { location.hash = p; };
 const dateText = s => s ? new Date(s).toLocaleString("ko-KR") : "-";
 
 function toWikiHtml(source) {
-  let t = (source || "").replace(/\\r\\n/g, "\\n");
-  t = t.replace(/\\[\\[([^\\]|]+)(?:\\|([^\\]]+))?\\]\\]/g,
-    (_, target, label) => `[${label || target}](#/wiki/${encodeURIComponent(target.trim())})`);
-  t = t.replace(/'''([\\s\\S]+?)'''/g, "**$1**").replace(/''([\\s\\S]+?)''/g, "*$1*");
-  t = t.replace(/^(={2,6})\\s*(.*?)\\s*\\1\\s*$/gm,
-    (_, marks, title) => `${"#".repeat(marks.length - 1)} ${title}`);
+  let t = (source || "").replace(/\r\n/g, "\n");
+
+  t = t.replace(
+    /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
+    (_, target, label) =>
+      `[${label || target}](#/wiki/${encodeURIComponent(target.trim())})`
+  );
+
+  t = t
+    .replace(/'''([\s\S]+?)'''/g, "**$1**")
+    .replace(/''([\s\S]+?)''/g, "*$1*");
+
+  t = t.replace(
+    /^(={2,6})\s*(.*?)\s*\1\s*$/gm,
+    (_, marks, title) =>
+      `${"#".repeat(marks.length - 1)} ${title}`
+  );
+
   t = t.replace(/^----+$/gm, "---");
-  return DOMPurify.sanitize(marked.parse(t, { breaks: true, gfm: true }));
+
+  return DOMPurify.sanitize(
+    marked.parse(t, { breaks: true, gfm: true })
+  );
 }
+
 
 function App() {
   const [session, setSession] = useState(null);
@@ -93,7 +109,7 @@ function App() {
   async function saveDocument(e) {
     e.preventDefault();
     if (!session?.user) { go("/login"); return; }
-    const cleanTitle = title.trim().replace(/\\s+/g, " ").slice(0, 100);
+    const cleanTitle = title.trim().replace(/\s+/g, " ").slice(0, 100);
     if (!cleanTitle) { setNotice("문서 제목을 입력하세요."); return; }
     setSaving(true); setNotice("");
     let result;
