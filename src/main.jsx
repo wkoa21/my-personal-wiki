@@ -18,31 +18,15 @@ const go = p => { location.hash = p; };
 const dateText = s => s ? new Date(s).toLocaleString("ko-KR") : "-";
 
 function toWikiHtml(source) {
-  let t = (source || "").replace(/\r\n/g, "\n");
-
-  t = t.replace(
-    /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
-    (_, target, label) =>
-      `[${label || target}](#/wiki/${encodeURIComponent(target.trim())})`
-  );
-
-  t = t
-    .replace(/'''([\s\S]+?)'''/g, "**$1**")
-    .replace(/''([\s\S]+?)''/g, "*$1*");
-
-  t = t.replace(
-    /^(={2,6})\s*(.*?)\s*\1\s*$/gm,
-    (_, marks, title) =>
-      `${"#".repeat(marks.length - 1)} ${title}`
-  );
-
+  let t = (source || "").replace(/\\r\\n/g, "\\n");
+  t = t.replace(/\\[\\[([^\\]|]+)(?:\\|([^\\]]+))?\\]\\]/g,
+    (_, target, label) => `[${label || target}](#/wiki/${encodeURIComponent(target.trim())})`);
+  t = t.replace(/'''([\\s\\S]+?)'''/g, "**$1**").replace(/''([\\s\\S]+?)''/g, "*$1*");
+  t = t.replace(/^(={2,6})\\s*(.*?)\\s*\\1\\s*$/gm,
+    (_, marks, title) => `${"#".repeat(marks.length - 1)} ${title}`);
   t = t.replace(/^----+$/gm, "---");
-
-  return DOMPurify.sanitize(
-    marked.parse(t, { breaks: true, gfm: true })
-  );
+  return DOMPurify.sanitize(marked.parse(t, { breaks: true, gfm: true }));
 }
-
 
 function App() {
   const [session, setSession] = useState(null);
@@ -74,7 +58,6 @@ function App() {
     if (!supabase) return;
     setLoading(true);
     const { data, error } = await supabase.from("documents")
-      .select("id,title,content,created_by,created_at,updated_at").order("title");
     if (error) setNotice(error.message); else setDocs(data || []);
     setLoading(false);
   }
@@ -109,7 +92,7 @@ function App() {
   async function saveDocument(e) {
     e.preventDefault();
     if (!session?.user) { go("/login"); return; }
-    const cleanTitle = title.trim().replace(/\s+/g, " ").slice(0, 100);
+    const cleanTitle = title.trim().replace(/\\s+/g, " ").slice(0, 100);
     if (!cleanTitle) { setNotice("문서 제목을 입력하세요."); return; }
     setSaving(true); setNotice("");
     let result;
@@ -119,7 +102,7 @@ function App() {
         setNotice("이 문서를 수정할 권한이 없습니다."); setSaving(false); return;
       }
       result = await supabase.from("documents").update({
-        title: cleanTitle, content, updated_at: new Date().toISOString()
+        title: cleanTitle, content,
       }).eq("id", original.id).eq("created_by", session.user.id);
     } else {
       result = await supabase.from("documents").insert({
@@ -132,7 +115,7 @@ function App() {
   }
 
   if (!supabase) return <SetupScreen />;
-  const editingDoc = route.page === "edit" ? docs.find(d => d.title === route.title) : null;
+  const original = current;
 
   return <div className="app-shell">
     <header className="topbar">
